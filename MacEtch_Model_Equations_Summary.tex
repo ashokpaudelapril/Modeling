@@ -1,0 +1,107 @@
+
+\documentclass[12pt]{article}
+\usepackage{amsmath}
+\usepackage{geometry}
+\geometry{margin=1in}
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries}{\thesection}{1em}{}
+
+\title{Summary of All Key Formulas in MacEtch Modeling}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\section*{Step A — Hole Generation via H$_2$O$_2$ Reduction at Au}
+\textbf{Reaction:}
+\[
+\mathrm{H_2O_2 + 2H^+ \rightarrow 2H_2O + 2h^+}
+\]
+
+\textbf{Rate of Hole Generation:}
+\[
+R_{\text{chem}} = k_{\text{inj}} \cdot [\text{H}_2\text{O}_2] \quad \text{(mol/(m}^2\cdot\text{s))}
+\]
+
+\textbf{Neumann Boundary Condition:}
+\[
+-D_h \frac{\partial p}{\partial n} = R_{\text{chem}} \quad \text{on the Au--Si interface}
+\]
+
+\section*{Step B — Hole Injection into Si}
+\textbf{Interface Flux:}
+\[
+J_h = \gamma (p_{\text{Au}} - p_{\text{Si}}) \quad \text{(mol/(m}^2\cdot\text{s))}
+\]
+
+\textbf{Optional Coupling:}
+\[
+R_{\text{inj}} = \min(R_{\text{chem}},\; \gamma(p_{\text{Au}} - p_{\text{Si}}))
+\]
+
+\section*{Step C — Hole Diffusion in Si}
+\textbf{Governing PDE:}
+\[
+\frac{\partial p}{\partial t} = D_h \nabla^2 p - R_{\text{ox}} \quad \text{(mol/(m}^3\cdot\text{s))}
+\]
+
+\textbf{Steady-State:}
+\[
+D_h \nabla^2 p = R_{\text{ox}}
+\]
+
+\textbf{Boundary Conditions:}
+\[
+-D_h \frac{\partial p}{\partial n} = R_{\text{chem}}, \quad \frac{\partial p}{\partial n} = 0
+\]
+
+\section*{Step D — Si Oxidation to SiO$_2$}
+\textbf{Reaction:}
+\[
+\mathrm{Si + 2h^+ + H_2O_2 \rightarrow SiO_2 + 2H^+}
+\]
+
+\textbf{Rate of Oxidation:}
+\[
+R_{\text{ox}} = k_{\text{ox}} \cdot p \cdot [\text{H}_2\text{O}_2] \quad \text{(mol/(m}^3\cdot\text{s))}
+\]
+
+\textbf{SiO$_2$ Concentration Evolution:}
+\[
+\frac{\partial C_{\text{SiO}_2}}{\partial t} = R_{\text{ox}} - R_{\text{etch}} \quad \text{(mol/m}^3)
+\]
+
+\section*{Step E — SiO$_2$ Etching by HF}
+\textbf{Reaction:}
+\[
+\mathrm{SiO_2 + 6HF \rightarrow H_2SiF_6 + 2H_2O}
+\]
+
+\textbf{Etch Rate:}
+\[
+R_{\text{etch}} = k_{\text{etch}} \cdot [\text{HF}]^m \quad \text{(mol/(m}^2\cdot\text{s))}
+\]
+
+\textbf{Guarded Etch (only where SiO$_2$ exists):}
+\[
+R_{\text{etch}} = k_{\text{etch}} \cdot [\text{HF}]^m \cdot H(C_{\text{SiO}_2})
+\]
+
+\textbf{Etch Velocity:}
+\[
+v_{\text{etch}} = \frac{R_{\text{etch}} \cdot M_{\text{SiO}_2}}{\rho_{\text{SiO}_2}} \quad \text{(m/s)}
+\]
+
+\section*{FEM Weak Form Skeleton}
+\textbf{For Hole Concentration $p$:}
+\[
+\int_\Omega D_h \nabla p \cdot \nabla v \, dx = \int_\Omega R_{\text{ox}} v \, dx + \int_{\Gamma_{\text{Au}}} R_{\text{chem}} v \, ds
+\]
+
+\textbf{For HF Concentration $u_{\text{HF}}$:}
+\[
+\int_\Omega \frac{\partial u_{\text{HF}}}{\partial t} v \, dx + \int_\Omega D_{\text{HF}} \nabla u_{\text{HF}} \cdot \nabla v \, dx = \int_\Omega R_{\text{etch}} v \, dx
+\]
+
+\end{document}
