@@ -9,7 +9,7 @@ The repository contains three different levels of work:
 | Location | Current role | Suitable use now |
 | --- | --- | --- |
 | `Models/` | 1D finite difference concentration and thickness prototype | Numerical debugging and unit checks |
-| `studies/three_d/` | Small dependency free 3D hole transport and surface reaction study | Reproducible numerical benchmark; parameters are illustrative |
+| `studies/three_d/` | Dependency free 3D hole transport and fixed-interface Si/electrolyte transport studies | Reproducible numerical benchmarks; parameters are illustrative |
 | `FEM_Models/*.ipynb` | 2D and 3D FEniCS reaction and diffusion demonstrations | Qualitative field visualization after equation fixes |
 | `Modular Modeling/` | Conceptual FEM scaffold with placeholder geometry and commented out solves | Design reference only |
 
@@ -17,7 +17,7 @@ No existing model is yet a validated predictor of etch depth, sidewall shape, or
 
 ## Why RAM and storage rise
 
-1. The 64 × 64 2D notebooks solve four FEM systems at every time step. `model.ipynb` and `boundary_model.ipynb` use 5,000 steps, or 20,000 solves each. Their saved outputs include about **8.6 MB of solver text per notebook**. This inflates notebook files and the Jupyter session, but it is distinct from peak solver RAM.
+1. The 64 × 64 2D notebooks solve four FEM systems at every time step. `model.ipynb` and `boundary_model.ipynb` use 5,000 steps, or 20,000 solves each. Before the equation corrections, their saved outputs included about **8.6 MB of solver text per notebook**. Those outputs have now been cleared. Saving the same verbose output again would inflate notebook files and the Jupyter session, but it is distinct from peak solver RAM.
 2. `Model_3d.ipynb` creates a 32 × 32 × 32 cube mesh (35,937 vertices and roughly 196,608 tetrahedra), solves four fields for 1,000 steps, and writes **4,000 full field snapshots** to PVD/VTK. Sparse matrix assembly, nonlinear solver work, and output buffers can dominate RAM; the files also consume substantial disk space. Peak RAM has not been measured here.
 3. Rebuilding nonlinear solves at every step is expensive. The stored scalar histories are small; they are not the main RAM problem. `boundary_model.ipynb` and `side_model.ipynb` additionally rescan every mesh vertex for every x position at every step, which is a major CPU cost.
 
@@ -31,11 +31,11 @@ The 3D notebook's four fields × 1,000 snapshots should be reduced to every 50th
 
 | Priority | Finding | Consequence |
 | --- | --- | --- |
-| 1 | In the main 2D and 3D weak forms, `F_HF` and `F_H2O2` subtract consumption terms. For a PDE `dc/dt = D∇²c - R`, the residual must add `+R*v*dx`. | Reactants can grow from a reaction instead of being consumed. |
+| Corrected, rerun needed | The old 2D and 3D notebooks had negative consumption terms in `F_HF` and `F_H2O2`. They now use `+R*v*dx`, and the incorrect oxide sink sign in `side_model_real.ipynb` was corrected. | Saved outputs were cleared; FEniCS runs are still needed to check the revised equations. |
 | 1 | The same mesh represents Si, HF solution, H2O2 solution, and bulk `C_SiO2`. There are no separate material domains or moving Si/solution boundary. | The maps do not describe transport in the actual catalyst/Si/solution geometry. |
-| 1 | `boundary_model.ipynb` and `side_model.ipynb` accumulate etch depth by integrating `C_SiO2` over y. `side_model_real.ipynb` uses the same proxy. Concentration is an inventory, not a surface recession rate. | The plotted “etch profile” is not an etch depth in physical units. |
-| 1 | In `side_model_real.ipynb`, `x_coords` spans 0–1 while the mesh spans 0–10 µm; the selection tolerance `1/nx` is far larger than the entire physical width. | Every x bin selects essentially the whole mesh, so lateral profile information is lost. |
-| 1 | `side_model_real.ipynb` initializes `p_prev` from `u_HF` and has a negative etch term in `F_SiO2`. | Initial hole state and oxide balance are wrong. |
+| 1 | `boundary_model.ipynb` and `side_model.ipynb` accumulate etch depth by integrating `C_SiO2` over y. Concentration is an inventory, not a surface recession rate. | Their plotted “etch profile” is not an etch depth in physical units. |
+| Corrected, rerun needed | `side_model_real.ipynb` now uses x bins and a selection tolerance consistent with its 10 µm mesh. Its plotted Si-equivalent recession proxy integrates the volumetric etch rate over each column. | The proxy has units of length but remains tied to a shared-domain reaction model without a moving interface. |
+| Corrected, rerun needed | `side_model_real.ipynb` now initializes `p_prev` from `p` and uses a positive oxide-consumption term in `F_SiO2`. Its x bins now match the 10 µm mesh. | The plotted Si-equivalent profile remains a shared-domain proxy, not a measured moving boundary. |
 | 2 | The `Models/` 1D RK4 step is `1e-7 s`; the HF grid spacing is 100 nm / 19 ≈ 5.26 nm. The explicit diffusion limit `dx²/(2D_HF)` is ≈ `1.39e-8 s`. | Its HF step is about 7.2× too large and may oscillate or be hidden by clamping. |
 | 2 | `Models/macetch_constants.py` labels `1e-3` and `1e-2 mol/m³` as possible molarity. They are `1e-6 M` and `1e-5 M`, respectively, because `1 M = 1000 mol/m³`. | Apparent concentration sweeps may be off by 1000×. |
 | 2 | The main notebook estimates integrated oxidation and etching by multiplying only the *final* rate by total time. | “Efficiency” is not a true time integral. |
@@ -62,7 +62,13 @@ Build this in stages so each added mechanism earns its computational cost:
 3. **3D moving front.** Convert local Si consumption flux to normal velocity and update the Si/electrolyte interface. Use a moving mesh while deformation is modest; switch to an implicit interface/level set method if topology changes, the front pinches, or remeshing becomes frequent. Check that removed Si volume equals integrated reaction flux × Si molar volume.
 4. **Validation and uncertainty.** Fit only a limited set of kinetic parameters to experiments. Validate on unseen geometry and bath conditions. Report errors in depth and lateral profile, numerical convergence, peak RAM, run time, and parameter uncertainty.
 
-The existing `Model_3d.ipynb` is an entry point for stage 1, but its uniform unit cube, shared material domain, reaction signs, and field output need correction. Its current output does not demonstrate a moving 3D etch front. `studies/three_d/three_d_hole_benchmark.py` is a separate, dependency free benchmark: a square catalyst patch injects holes into a 3D Si block, with recombination, side insulation, a bottom sink, and a simplified top-surface reaction. It exports a surface map and checks the integrated hole balance. Run `python3 studies/three_d/three_d_hole_benchmark.py --n 16 --csv /tmp/macetch_holes.csv`. Its Si-equivalent recession velocity uses illustrative parameters; it is **not a calibrated etch-depth prediction**. `studies/three_d/three_d_study.py` compares square and stripe patterns across grids and writes a CSV study table.
+The existing `Model_3d.ipynb` is an entry point for stage 1, but its uniform unit cube, shared material domain, and field output need correction. Its current output does not demonstrate a moving 3D etch front. `studies/three_d/three_d_hole_benchmark.py` is a separate, dependency free benchmark: a square catalyst patch injects holes into a 3D Si block, with recombination, side insulation, a bottom sink, and a simplified top-surface reaction. It exports a surface map and checks the integrated hole balance. Run `python3 studies/three_d/three_d_hole_benchmark.py --n 16 --csv /tmp/macetch_holes.csv`. Its Si-equivalent recession velocity uses illustrative parameters; it is **not a calibrated etch-depth prediction**. `studies/three_d/three_d_study.py` compares square and stripe patterns across grids and writes a CSV study table.
+
+### Coupled fixed-interface benchmark added
+
+`studies/three_d/three_d_coupled_benchmark.py` uses two separate, flat 3D grids. Holes occupy Si; HF and H2O2 occupy electrolyte. The catalyst patch injects holes at `J_inj = J0 × c_H2O2,face/c_H2O2,bulk`. The top Si surface consumes holes at `J_h = k_h × p_face × c_HF,face/c_HF,bulk`. At the electrolyte bottom face, the chosen illustrative stoichiometry consumes `6/4 × J_h` HF and `J_inj/2` H2O2. The Si bottom has zero hole concentration, the electrolyte top has fixed bulk concentrations, and all lateral faces are insulated. Face values are handled with cell-centered finite volumes and Robin fluxes. This is a numerical coupling study, not a mechanistic validation of these stoichiometric choices.
+
+Run `PYTHONDONTWRITEBYTECODE=1 python3 studies/three_d/three_d_coupled_study.py`. It writes `studies/three_d/results/three_d_coupled_study.csv` for 8³, 12³, and 16³ grids with square and y-invariant stripe patterns. Every run checks individual species balances, interface stoichiometry, and solver convergence; the table records runtime and process peak resident memory. Peak RSS is a process high-water mark and may carry over between cases in the same process. The corner/center ratio changes with grid resolution, so the present grids are a convergence *study*, not evidence of a converged physical corner effect. No front motion, external calibration, or experimental validation is included.
 
 ### Collaborator ready validation package
 
@@ -74,7 +80,7 @@ For each experimental wafer, request: catalyst mask image or CAD and thickness; 
 
 ## First implementation milestone
 
-Correct the reaction signs and units in the older notebooks, then extend the **3D fixed geometry benchmark** with explicit HF and oxidant transport. Record peak RAM and compare the 3D square patch with a y-invariant stripe control. The first comparison with experiments should be depth versus time and one edge or corner profile; move to front tracking after the fluxes and conservation checks work. Keep the 1D solver as a fast numerical test case only after its explicit stability and concentration units are corrected.
+The old notebook consumption signs have been corrected in source, their stale outputs cleared, and the fixed-interface 3D benchmark now includes explicit HF and oxidant transport, peak RAM recording, and a square-versus-stripe comparison. The next steps are to run the notebooks in a working FEniCS environment, finish consistent dimensional parameterization and separate material domains in that solver, and obtain an experimental or published depth/time and edge/corner profile for validation. Move to front tracking only after fluxes and conservation checks work for the chosen chemistry. Keep the 1D solver as a fast numerical test case only after its explicit stability and concentration units are corrected.
 
 ## External mechanism references
 

@@ -1,13 +1,13 @@
 # FEniCS notebook inventory
 
-This is a separate Git repository inside the MacEtch modeling workspace. It contains the original FEniCS explorations. The notebooks use legacy `fenics`/`dolfin`; they have not been run in the current environment.
+This directory contains the original FEniCS explorations, now tracked in the main Modeling repository. The notebooks use legacy `fenics`/`dolfin`; they have not been run in the current environment. Their saved outputs were cleared after correcting weak-form signs, so rerunning them requires FEniCS.
 
 | File | What it contains | Current limitation |
 | --- | --- | --- |
-| `model.ipynb` | 2D unit-square hole, HF, H2O2, and oxide reaction/diffusion fields | Idealized geometry; saved solver logs are large; no physical moving etch front |
+| `model.ipynb` | 2D unit-square hole, HF, H2O2, and oxide reaction/diffusion fields | Idealized geometry; verbose solver logs would be large; no physical moving etch front |
 | `boundary_model.ipynb` | 2D unit square with a patterned catalyst boundary and a plotted depth proxy | Depth proxy integrates oxide concentration rather than a Si removal flux |
-| `side_model.ipynb` | 2D catalyst-side geometry, profile plots, and analysis cells | Has local uncommitted edits; preserve before any refactor |
-| `side_model_real.ipynb` | 2D 10 µm × 10 µm physical-size mesh and profile plots | Coordinate mismatch in profile calculation and incorrect previous-state initialization |
+| `side_model.ipynb` | 2D catalyst-side geometry, profile plots, and analysis cells | Profile integrates oxide concentration, so it is not physical etch depth |
+| `side_model_real.ipynb` | 2D 10 µm × 10 µm physical-size mesh and profile plots | Uses a Si-equivalent recession proxy; shared-domain geometry and illustrative coefficients remain |
 | `Model_3d.ipynb` | 32³ cube mesh, four reaction/diffusion fields, and PVD output | Fields share one domain; no moving interface; saves four full fields every step |
 | `analysis.ipynb` | Empty file | No analysis to run |
 | `equations.tex`, `equations.pdf` | Model equations | Background material |
