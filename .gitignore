@@ -7,3 +7,5 @@ __pycache__/
 *.pvtu
 *.h5
 *.xdmf
+
+/FEM_Models.git.backup/

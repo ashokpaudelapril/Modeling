@@ -1,0 +1,134 @@
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{graphicx}
+\usepackage{geometry}
+\geometry{margin=1in}
+
+\title{MacEtch Model Equations}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\section*{Governing Equations for MacEtch Simulation}
+
+This model describes the transport and reaction of species involved in Metal-Assisted Chemical Etching (MacEtch) of silicon. The main variables are:
+\begin{itemize}
+    \item $p$: Hole concentration in silicon
+    \item $u_{HF}$: Hydrofluoric acid (HF) concentration
+    \item $u_{H_2O_2}$: Hydrogen peroxide (H$_2$O$_2$) concentration
+    \item $C_{SiO_2}$: Silicon dioxide (SiO$_2$) concentration (tracks oxidation and etching)
+\end{itemize}
+
+The equations are solved in a 3D silicon domain, with boundary conditions applied at the top surface where the metal catalyst is in contact with the silicon.
+
+\vspace{1em}
+
+\subsection*{1. Hole Transport Equation}
+\textbf{Weak form:}
+\[
+\frac{p - p_{\text{prev}}}{\Delta t} v_p 
++ D_h \nabla p \cdot \nabla v_p 
++ k_{\text{ox}} p u_{H_2O_2} v_p 
+= k_{\text{inj}} v_p \quad \text{on boundary } z=1
+\]
+
+\textbf{Strong form (PDE):}
+\[
+\frac{\partial p}{\partial t} = D_h \nabla^2 p - k_{\text{ox}} p u_{H_2O_2}
+\]
+
+\textbf{Boundary condition at } $z = 1$ (metal/Si interface):
+\[
+- D_h \frac{\partial p}{\partial n} = k_{\text{inj}}
+\]
+
+\textbf{Interpretation:}
+\begin{itemize}
+    \item Holes diffuse through the silicon.
+    \item Holes are consumed during oxidation of silicon with H$_2$O$_2$.
+    \item Holes are injected at the metal catalyst interface.
+\end{itemize}
+
+\vspace{1em}
+
+\subsection*{2. HF Transport Equation}
+\textbf{Weak form:}
+\[
+\frac{u_{HF} - u_{HF}^{\text{prev}}}{\Delta t} v_{HF} 
++ D_{HF} \nabla u_{HF} \cdot \nabla v_{HF} 
+- k_{\text{etch}} C_{SiO_2} u_{HF} v_{HF} = 0
+\]
+
+\textbf{Strong form (PDE):}
+\[
+\frac{\partial u_{HF}}{\partial t} = D_{HF} \nabla^2 u_{HF} - k_{\text{etch}} C_{SiO_2} u_{HF}
+\]
+
+\textbf{Interpretation:}
+\begin{itemize}
+    \item HF diffuses through the electrolyte.
+    \item HF is consumed during the etching of SiO$_2$.
+\end{itemize}
+
+\vspace{1em}
+
+\subsection*{3. H$_2$O$_2$ Transport Equation}
+\textbf{Weak form:}
+\[
+\frac{u_{H_2O_2} - u_{H_2O_2}^{\text{prev}}}{\Delta t} v_{H_2O_2} 
++ D_{H_2O_2} \nabla u_{H_2O_2} \cdot \nabla v_{H_2O_2} 
+- k_{\text{ox}} p u_{H_2O_2} v_{H_2O_2} = 0
+\]
+
+\textbf{Strong form (PDE):}
+\[
+\frac{\partial u_{H_2O_2}}{\partial t} = D_{H_2O_2} \nabla^2 u_{H_2O_2} - k_{\text{ox}} p u_{H_2O_2}
+\]
+
+\textbf{Interpretation:}
+\begin{itemize}
+    \item H$_2$O$_2$ diffuses through the solution.
+    \item It is consumed during oxidation of silicon with holes.
+\end{itemize}
+
+\vspace{1em}
+
+\subsection*{4. SiO$_2$ Formation and Etching}
+\textbf{Weak form:}
+\[
+\frac{C_{SiO_2} - C_{SiO_2}^{\text{prev}}}{\Delta t} v_{SiO_2} 
+- k_{\text{ox}} p u_{H_2O_2} v_{SiO_2} 
++ k_{\text{etch}} C_{SiO_2} u_{HF} v_{SiO_2} = 0
+\]
+
+\textbf{Strong form (PDE):}
+\[
+\frac{\partial C_{SiO_2}}{\partial t} = k_{\text{ox}} p u_{H_2O_2} - k_{\text{etch}} C_{SiO_2} u_{HF}
+\]
+
+\textbf{Interpretation:}
+\begin{itemize}
+    \item SiO$_2$ is produced by oxidation.
+    \item SiO$_2$ is removed by HF etching.
+\end{itemize}
+
+\vspace{1em}
+
+\section*{Summary Table}
+
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{Variable} & \textbf{Represents} & \textbf{Governing Terms} \\
+\hline
+$p$ & Hole concentration & Diffusion + Injection $-$ Oxidation \\
+$u_{HF}$ & HF concentration & Diffusion $-$ Etching \\
+$u_{H_2O_2}$ & H$_2$O$_2$ concentration & Diffusion $-$ Oxidation \\
+$C_{SiO_2}$ & SiO$_2$ concentration & $+$ Oxidation $-$ Etching \\
+\hline
+\end{tabular}
+
+\end{document}
